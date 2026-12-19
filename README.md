@@ -211,3 +211,7 @@ Part of a broader quantitative finance project portfolio:
 - Project 2: [Monte Carlo with variance reduction and exotic payoffs](https://github.com/Dev2943/mc-pricer)
 - Project 3: [Multi-factor equity model with Fama-MacBeth and momentum backtest](https://github.com/Dev2943/factor-model)
 - Project 4 (this): VaR & ES calculator with backtesting and stress testing
+
+## Interactive explainer
+
+`site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
