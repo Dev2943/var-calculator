@@ -1,5 +1,7 @@
 # Portfolio VaR & Expected Shortfall Calculator with Backtesting and Stress Testing
 
+**Live demo: [var-calculator-puce.vercel.app](https://var-calculator-puce.vercel.app/)**: VaR and ES with fat tails, diversification breakdown, Kupiec/Christoffersen backtests and a stress-scenario builder.
+
 A market-risk measurement framework for a multi-asset portfolio (SPY, TLT, GLD). Implements three VaR/ES methodologies, runs Kupiec and Christoffersen backtests over a 19-year sample, executes 2008 GFC and 2020 COVID historical stress replays, and runs hypothetical scenarios — culminating in a Model Validation memo of the kind bank MV teams produce.
 
 Built as the fourth project in a quantitative finance portfolio. The end-to-end artifact mirrors the daily workflow of bank Market Risk, Model Validation, and CCAR/DFAST stress-testing teams.
@@ -214,4 +216,4 @@ Part of a broader quantitative finance project portfolio:
 
 ## Interactive explainer
 
-`site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
+Live at **[var-calculator-puce.vercel.app](https://var-calculator-puce.vercel.app/)**. `site/` is a static web page that explains this project interactively, with the core calculations ported to JavaScript and checked against the Python/Excel outputs. Run it locally with `cd site && python3 -m http.server 8000`; `vercel.json` deploys it as a static site.
