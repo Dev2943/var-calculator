@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio VaR & Expected Shortfall · Dev Golakiya</title>
+<meta name="description" content="How much could a $100K stock-bond-gold portfolio lose on a bad day? Value at Risk three ways, the backtests that caught its failures, and crisis stress tests, explained interactively.">
+<meta name="author" content="Dev Golakiya">
+<meta name="theme-color" content="#09090B">
+<meta property="og:title" content="Portfolio VaR & Expected Shortfall: Backtesting and Stress Testing">
+<meta property="og:description" content="Value at Risk three ways, Kupiec and Christoffersen backtests over 4,884 days, and 2008/2020 stress replays, explained interactively.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2309090B'/%3E%3Cpath d='M8 50 Q20 50 26 30 Q32 10 38 30 Q44 50 56 50' stroke='%23BFE3FF' stroke-width='3' fill='none'/%3E%3Crect x='8' y='40' width='12' height='10' fill='%23FF6B6B' opacity='.7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="kit.css">
+<style>
+  .timeline { height: 64px; border-radius: 10px; background: rgba(255,255,255,.02); box-shadow: inset 0 0 0 1px var(--line); }
+  .verdict { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 700px) { .verdict { grid-template-columns: 1fr; } }
+  .verdict > div { padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,.025); box-shadow: inset 0 0 0 1px var(--line); }
+  .verdict dt { font-size: .76rem; color: var(--ink-3); }
+  .verdict dd { font-size: 1.1rem; font-weight: 500; margin-top: 2px; }
+  .verdict span { font-size: .78rem; color: var(--ink-2); display: block; margin-top: 4px; }
+  .verdict span.zone, .verdict span.pass, .verdict span.fail { display: inline-block; margin-top: 0; font-size: inherit; }
+  .verdict span.pass { color: var(--up); } .verdict span.fail { color: var(--dn); }
+  .pass { color: var(--up); } .fail { color: var(--dn); }
+  .zone { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: .9rem; }
+  .zone.green { background: rgba(88,214,141,.16); color: var(--up); }
+  .zone.yellow { background: rgba(245,185,113,.16); color: var(--amber); }
+  .zone.red { background: rgba(255,107,107,.16); color: var(--dn); }
+  .shock-out { font-size: 2rem; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<a class="skip" href="#var">Skip to the calculator</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="https://github.com/Dev2943" target="_blank" rel="noopener noreferrer"><span class="dot" aria-hidden="true"></span>Dev Golakiya</a>
+    <nav aria-label="Sections">
+      <a href="#var">VaR & ES</a>
+      <a href="#diversify">Diversification</a>
+      <a href="#backtest">Backtesting</a>
+      <a href="#stress">Stress tests</a>
+    </nav>
+    <a class="pill" href="https://github.com/Dev2943/var-calculator" target="_blank" rel="noopener noreferrer">Code ↗</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <p class="eyebrow">Python · Market risk · Model validation</p>
+    <h1>Portfolio VaR & Expected Shortfall</h1>
+    <p class="lede">Banks have to answer one question every day: <strong>how much could we lose tomorrow?</strong> This project answers it for a $100K portfolio of stocks (SPY), long bonds (TLT) and gold (GLD) three different ways, then checks those answers against <strong>19 years of real outcomes</strong> and crisis replays, the way a bank's model-validation team would.</p>
+    <div class="status" id="status" role="status">Loading…</div>
+    <dl class="stats">
+      <div><dt>days backtested</dt><dd>4,884</dd><span>2005–2026, incl. 2008 and 2020</span></div>
+      <div><dt>fat-tail gap</dt><dd>22%</dd><span>historical vs normal-curve VaR</span></div>
+      <div><dt>2008 peak loss</dt><dd>9.3×</dd><span>the one-day 99% VaR</span></div>
+      <div><dt>tests passing</dt><dd>15</dd><span>plus a validation memo</span></div>
+    </dl>
+  </section>
+
+  <section class="block" id="var">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>What VaR and Expected Shortfall measure</h2>
+        <p><strong>99% Value at Risk</strong> is the loss you only exceed on the worst 1 day in 100. <strong>Expected Shortfall</strong> is the average loss on those worst days. The catch: many models assume returns follow a normal bell curve, but real markets have <strong>fat tails</strong>, so extreme days are more common than the bell curve says. Make the tails fatter and watch the normal-curve VaR fall behind.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="slider"><div class="lab"><span>Tail fatness (Student-t degrees of freedom)</span><output for="df"></output></div><input type="range" id="df" min="3" max="31" step="1" value="4"></div>
+          <div class="slider"><div class="lab"><span>Confidence level</span><output for="conf"></output></div><input type="range" id="conf" min="0" max="3" step="1" value="2"></div>
+          <button class="ghost" type="button" id="resample">Draw another 5,000 days</button>
+          <p class="note">Simulated daily P&amp;L for the $100K portfolio, scaled to its real 9.94% annual volatility. Lower degrees of freedom mean fatter tails; the right end of the slider is the normal curve. Equity returns typically sit around 3–6.</p>
+        </div>
+        <div class="card">
+          <h3>5,000 simulated trading days <span class="tag-sim">simulated</span></h3>
+          <div class="chart" id="dist"></div>
+          <div id="dist-legend"></div>
+          <dl class="kpis mt" id="var-kpis"></dl>
+        </div>
+      </div>
+      <div class="grid2 mt">
+        <div class="card">
+          <h3>On the real portfolio <span class="tag-real">real data</span><span class="muted">99%, 1-day, last 500 days</span></h3>
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>Method</th><th>VaR</th><th>ES</th><th>ES / VaR</th></tr></thead>
+            <tbody>
+              <tr class="hl"><td>Historical Simulation</td><td>$2,015</td><td>$2,477</td><td>1.23</td></tr>
+              <tr><td>Variance-Covariance (normal)</td><td>$1,655</td><td>$1,896</td><td>1.15</td></tr>
+              <tr><td>Monte Carlo (normal)</td><td>$1,560</td><td>$1,796</td><td>1.15</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">Historical Simulation replays real past days; the other two assume a normal curve. The normal ES/VaR ratio of 1.15 matches theory exactly (φ(z)/α/|z| = 1.145), which validates the maths; the real ratio of 1.23 is the fat tail. Over the full 2005–2026 window it rises to about 1.6.</p>
+        </div>
+        <div class="card"><figure class="fig"><img src="img/var_comparison.png" alt="Bar chart: Historical Simulation VaR and ES are higher than the variance-covariance and Monte Carlo figures" loading="lazy" width="1943" height="887"></figure><p class="fig-cap">From <code>plot_var.py</code> on SPY/TLT/GLD daily data, 2005–2026.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="diversify">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Diversification, and what happens when it breaks</h2>
+        <p>Stocks and long bonds usually move in opposite directions (correlation −0.30 over the sample) and gold barely moves with either, so the portfolio swings about half as much as its parts. Change the mix, or switch on a <strong>correlation breakdown</strong>, where everything falls together as in March 2020.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="slider"><div class="lab"><span>Stocks (SPY)</span><output for="wS"></output></div><input type="range" id="wS" min="0" max="100" step="5" value="40"></div>
+          <div class="slider"><div class="lab"><span>Long bonds (TLT)</span><output for="wT"></output></div><input type="range" id="wT" min="0" max="100" step="5" value="30"></div>
+          <div class="slider"><div class="lab"><span>Gold (GLD)</span><output for="wG"></output></div><input type="range" id="wG" min="0" max="100" step="5" value="30"></div>
+          <div class="seg" id="corr"><button type="button" data-v="real" aria-pressed="true">Measured correlations</button><button type="button" data-v="break" aria-pressed="false">Breakdown (+0.6)</button></div>
+          <p class="note">Weights are rescaled to a $100K total. Volatilities (SPY 19.0%, TLT 14.6%, GLD 18.1%) and correlations are the full-sample figures from <code>data.py</code>.</p>
+        </div>
+        <div class="card">
+          <dl class="kpis" id="div-kpis"></dl>
+          <div class="chart mt" id="div-chart"></div>
+          <div id="div-legend"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="backtest">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Backtesting: was the forecast right?</h2>
+        <p>A 99% VaR should be beaten on about 1% of days. Each day it's beaten is an <strong>exception</strong>. <strong>Kupiec's test</strong> asks whether there were too many exceptions overall. <strong>Christoffersen's test</strong> asks whether they bunch together, which is the dangerous failure: a model can have the right average and still miss every day of a crisis. Build an exception history and run both tests.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="chips" id="bt-presets">
+            <button type="button" data-x="49" data-c="0">Well-behaved model</button>
+            <button type="button" data-x="63" data-c="0.18">Like Historical Sim.</button>
+            <button type="button" data-x="81" data-c="0.18">Like Variance-Cov.</button>
+            <button type="button" data-x="87" data-c="0.18">Like Monte Carlo</button>
+          </div>
+          <div class="slider"><div class="lab"><span>Exceptions in 4,884 days</span><output for="nx"></output></div><input type="range" id="nx" min="20" max="140" step="1" value="63"></div>
+          <div class="slider"><div class="lab"><span>Clustering: chance the next day is also an exception</span><output for="clu"></output></div><input type="range" id="clu" min="0" max="0.4" step="0.01" value="0.18"></div>
+          <button class="ghost" type="button" id="bt-redraw">New random history</button>
+          <p class="note">A 99% model expects about 49 exceptions in 4,884 days, and clustering near 1%. The presets use the real exception counts; the day-by-day pattern is simulated.</p>
+        </div>
+        <div class="card">
+          <h3>Exception history <span class="tag-sim">simulated pattern</span></h3>
+          <canvas class="timeline" id="timeline" role="img" aria-label="Timeline of exception days"></canvas>
+          <div class="verdict mt" id="verdict"></div>
+        </div>
+      </div>
+      <div class="grid2 mt">
+        <div class="card">
+          <h3>The real backtest <span class="tag-real">real data</span></h3>
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>Method</th><th>Exceptions</th><th>Rate</th><th>Kupiec</th><th>Christoff.</th><th>Basel</th></tr></thead>
+            <tbody>
+              <tr class="hl"><td>Historical Simulation</td><td>63</td><td>1.29%</td><td class="pass">0.051 ✓</td><td class="fail">0.000 ✗</td><td><span class="zone green">green</span></td></tr>
+              <tr><td>Variance-Covariance</td><td>81</td><td>1.66%</td><td class="fail">0.000 ✗</td><td class="fail">0.000 ✗</td><td><span class="zone yellow">yellow</span></td></tr>
+              <tr><td>Monte Carlo</td><td>87</td><td>1.78%</td><td class="fail">0.000 ✗</td><td class="fail">0.000 ✗</td><td><span class="zone yellow">yellow</span></td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">Historical VaR passes Kupiec but fails Christoffersen: the right number of misses, all bunched in 2008 and 2020. "Passes the average, fails the moment that matters." The normal-curve models also miss 66–78% too often.</p>
+        </div>
+        <div class="card"><figure class="fig"><img src="img/exception_clusters.png" alt="Cumulative portfolio P&amp;L with VaR exceptions marked: they cluster in 2008 and 2020" loading="lazy" width="1724" height="1132"></figure><p class="fig-cap">Real exceptions from <code>backtest.py</code>: the clusters sit on 2008 and 2020.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="stress">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Stress tests: what VaR can't see</h2>
+        <p>VaR describes a normal bad day. Stress tests ask about a crisis. Apply an instant shock to each asset in the real $40K / $30K / $30K portfolio, or load one of the project's scenarios, and compare the loss with the one-day 99% VaR of <strong>$2,015</strong>.</p>
+      </div>
+      <div class="split">
+        <div class="card ctl">
+          <div class="chips" id="st-presets">
+            <button type="button" data-s="-30,5,10">Equity crash</button>
+            <button type="button" data-s="-15,-20,20">Stagflation</button>
+            <button type="button" data-s="-25,-15,-10">Correlation breakdown</button>
+          </div>
+          <div class="slider"><div class="lab"><span>SPY shock</span><output for="sS"></output></div><input type="range" id="sS" min="-50" max="20" step="1" value="-30"></div>
+          <div class="slider"><div class="lab"><span>TLT shock</span><output for="sT"></output></div><input type="range" id="sT" min="-40" max="30" step="1" value="5"></div>
+          <div class="slider"><div class="lab"><span>GLD shock</span><output for="sG"></output></div><input type="range" id="sG" min="-40" max="40" step="1" value="10"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="justify-content:space-between;align-items:flex-end">
+            <div><p class="muted" style="font-size:.8rem">Portfolio loss</p><div class="shock-out" id="st-loss"></div></div>
+            <div style="text-align:right"><p class="muted" style="font-size:.8rem">Multiple of one-day VaR</p><div class="shock-out" id="st-mult"></div></div>
+          </div>
+          <div class="chart mt" id="st-chart"></div>
+          <p class="note" id="st-note"></p>
+        </div>
+      </div>
+      <div class="grid2 mt">
+        <div class="card">
+          <h3>All five scenarios <span class="tag-real">real data</span></h3>
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>Scenario</th><th>Peak drawdown</th><th>Worst day</th><th>× VaR</th></tr></thead>
+            <tbody>
+              <tr class="hl"><td>2008 GFC replay (Sep 08 – Mar 09)</td><td>$18,697</td><td>$4,135</td><td>9.3×</td></tr>
+              <tr class="hl"><td>2020 COVID replay (Feb – Apr 20)</td><td>$15,152</td><td>$4,838</td><td>7.5×</td></tr>
+              <tr><td>Equity crash (−30 / +5 / +10)</td><td>$7,500</td><td>$7,500</td><td>3.7×</td></tr>
+              <tr><td>Stagflation (−15 / −20 / +20)</td><td>$6,000</td><td>$6,000</td><td>3.0×</td></tr>
+              <tr><td>Correlation breakdown (−25 / −15 / −10)</td><td>$17,500</td><td>$17,500</td><td>8.7×</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note">Losing diversification is about as bad as 2008 itself. Stress losses run 7–10× a one-day VaR, which is why capital rules (FRTB stressed ES, CCAR) add stress testing on top of VaR. COVID's total loss over the window was negative because of the V-shaped recovery; the peak drawdown is the number that matters.</p>
+        </div>
+        <div class="card"><figure class="fig"><img src="img/stress_waterfall.png" alt="Peak losses by stress scenario compared with one-day VaR and five times VaR" loading="lazy" width="1635" height="958"></figure><p class="fig-cap">From <code>stress.py</code>.</p></div>
+      </div>
+      <div class="card mt">
+        <h3>How this page matches the Python</h3>
+        <p>The Kupiec, Christoffersen and Basel traffic-light tests here are a port of <code>backtest.py</code>; on 60 random exception histories they match the Python statistics and p-values to within 1e-12, and the real exception counts reproduce the published Kupiec p-values (63 → 0.051). Stress losses use <code>stress.py</code>'s dollar-weight × shock rule. The price history itself is not bundled, so the real results are shown as the project reported them.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>Built by <a href="https://github.com/Dev2943" target="_blank" rel="noopener noreferrer">Dev Golakiya</a>. Calculations run in your browser; nothing is sent anywhere.</span>
+  <a href="https://github.com/Dev2943/var-calculator" target="_blank" rel="noopener noreferrer">github.com/Dev2943/var-calculator ↗</a>
+</footer>
+<noscript><p class="wrap">This page calculates risk measures in your browser and needs JavaScript.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
